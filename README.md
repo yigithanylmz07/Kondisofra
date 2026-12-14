@@ -1,5 +1,7 @@
 # Kondisofra
 
+[Canlı uygulamayı aç](https://kondisofra.streamlit.app/)
+
 Kondisofra, spor yapanların evdeki malzemeler ve antrenman günlerine göre yemek seçmesine yardımcı olur. Bir öğün için porsiyonları hesaplayabilir veya 1–7 günlük bir öğün programı oluşturabilirsin.
 
 ## Hızlı deneme
