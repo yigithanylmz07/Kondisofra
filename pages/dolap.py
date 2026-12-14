@@ -35,6 +35,11 @@ with manual:
 with camera:
     source = st.radio("Kaynak",["Galeri","Kamera"],horizontal=True)
     pic = st.camera_input("Fotoğraf çek") if source=="Kamera" else st.file_uploader("Fotoğraf seç",type=["jpg","jpeg","webp","png"])
+    photo_id = pic.file_id if pic else None
+    if s.get("photo_id") != photo_id:
+        s.photo_id = photo_id
+        s.pop("scan_text",None)
+        s.review_id = s.get("review_id",0)+1
     if pic and source=="Galeri":
         st.image(pic,width=230)
     ready = not s.get("demo") and bool(s.get("db")) and bool(st.secrets.get("GEMINI_API_KEY"))
@@ -44,12 +49,14 @@ with camera:
             if profile().get("age",0)<18:
                 raise Problem("Fotoğraf analizi için yetişkin profili gerekiyor.")
             s.scan_text = "\n".join(scan(pic))
-            s.pop("review",None)
+            s.review_id = s.get("review_id",0)+1
     else:
         st.caption("Otomatik tanıma için gerçek hesap ve Gemini anahtarı gerekiyor. Fotoğrafa bakarak listeyi yazabilirsin.")
     if pic or "scan_text" in s:
+        if s.get("scan_text"):
+            st.success(f"{len(s.scan_text.splitlines())} ürün bulundu. Listeyi kontrol edip kaydet.")
         with st.form("confirm",clear_on_submit=True):
-            text = st.text_area("Ürünleri kontrol et",value=s.get("scan_text",""),key="review")
+            text = st.text_area("Ürünleri kontrol et",value=s.get("scan_text",""),key=f"review_{s.get('review_id',0)}")
             if st.form_submit_button("Onayla ve kaydet"):
                 add(text)
 if rows:
