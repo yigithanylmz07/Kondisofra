@@ -51,13 +51,11 @@ def account_form(db):
     if notice := state.pop("notice", ""):
         st.info(notice)
     st.subheader(screen)
-    if db and screen != "Giriş yap" and not st.secrets.get("EMAIL_CODES_READY", False):
-        st.info("E-posta kodları henüz etkin değil. Doğrulanmış bir hesapla giriş yapabilirsin.")
-        if st.button("Girişe dön"):
-            change_screen("Giriş yap")
-        return
+    codes_ready = bool(db and st.secrets.get("EMAIL_CODES_READY", False))
+    if screen == "Kayıt ol":
+        st.caption("E-posta adresinle kendi hesabını oluştur. Profilin ve yemeklerin bu hesaba kaydedilir.")
     if screen == "Kodu doğrula":
-        st.caption("Kayıt sırasında e-postana gelen kodu gir.")
+        st.caption("E-postana kod geldiyse buraya gir. Bağlantı geldiyse açıp giriş ekranına dön.")
     if screen == "Şifreyi değiştir":
         st.caption("Kodu ve yeni şifreni aynı anda gir. Kod tek kullanımlık.")
     with st.form(screen, clear_on_submit=True):
@@ -90,6 +88,8 @@ def account_form(db):
                 result = db.register(email, password)
                 if result.get("access_token"):
                     start_session(result)
+                if not codes_ready:
+                    change_screen("Giriş yap", "E-postandaki doğrulama bağlantısını açıp giriş yap. Kod geldiyse Kayıt kodum var seçeneğini kullan.")
                 change_screen("Kodu doğrula", "Gelen kutunu ve spam klasörünü kontrol et.")
             elif screen == "Kodu doğrula":
                 start_session(db.verify(email, code, "email"))
@@ -100,16 +100,19 @@ def account_form(db):
                 db.reset_password(email, code, password)
                 change_screen("Giriş yap", "Şifren değişti. Yeni şifrenle giriş yap.")
         except AuthError as error:
-            st.error(str(error))
+            if screen == "Kayıt ol" and "bu adrese" in str(error).lower():
+                st.error("Sunucu bu adrese doğrulama e-postası gönderemiyor. Uygulama yöneticisi e-posta ayarlarını kontrol etmeli.")
+            else:
+                st.error(str(error))
 
     if screen == "Giriş yap":
-        if not db or not st.secrets.get("EMAIL_CODES_READY", False):
-            st.caption("Şimdilik mevcut hesabınla giriş yapabilir veya örnek verilerle deneyebilirsin.")
+        if not db:
+            st.warning("Kayıt ve giriş için Streamlit Secrets bölümüne Supabase ayarları girilmeli.")
             return
         left, right = st.columns(2)
         if left.button("Kayıt ol"):
             change_screen("Kayıt ol")
-        if right.button("Şifremi unuttum"):
+        if codes_ready and right.button("Şifremi unuttum"):
             change_screen("Kod gönder")
         if st.button("Kayıt kodum var"):
             change_screen("Kodu doğrula")
