@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#17664D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EFF5F1"
+textColor = "#172D25"
+[client]
+toolbarMode = "minimal"
+[server]
+showEmailPrompt = false
